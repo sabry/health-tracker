@@ -457,6 +457,86 @@ h1, h2, h3, h4 { font-weight: 650; }
 
 .timer-note { font-size: 0.78rem; color: var(--text-dim); text-align: center; }
 
+/* ---------- Weekly exercise schedule ---------- */
+
+.schedule-strip {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.4rem;
+  margin-bottom: 0.9rem;
+}
+
+.schedule-day {
+  background: var(--bg-panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.5rem 0.2rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.schedule-day-label {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-faint);
+  font-weight: 600;
+}
+
+.schedule-day-icon { font-size: 1.1rem; }
+
+.schedule-day.is-today {
+  background: var(--accent-soft);
+  border-color: var(--accent-dim);
+}
+.schedule-day.is-today .schedule-day-label { color: var(--accent); }
+
+.schedule-day.is-rest .schedule-day-icon { opacity: 0.6; }
+.schedule-day.is-longer { border-color: var(--accent-dim); }
+
+.schedule-focus {
+  margin: 0 0 0.6rem;
+  font-size: 0.95rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.schedule-note {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  line-height: 1.5;
+}
+
+.schedule-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.schedule-chip {
+  background: var(--bg-panel-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 0.4rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.schedule-chip:hover { border-color: var(--accent-dim); }
+
+.schedule-chip.done {
+  background: rgba(111, 208, 140, 0.14);
+  border-color: rgba(111,208,140,0.35);
+  color: var(--good);
+}
+
 /* ---------- Exercise library ---------- */
 
 .exercise-grid {
@@ -492,6 +572,21 @@ h1, h2, h3, h4 { font-weight: 650; }
 }
 
 .exercise-card p { margin: 0; font-size: 0.85rem; color: var(--text-dim); line-height: 1.45; }
+
+.exercise-card .ex-muscles {
+  font-size: 0.72rem;
+  color: var(--text-faint);
+  font-style: italic;
+}
+
+.exercise-card.highlight {
+  animation: exercise-highlight 1.8s ease-out;
+}
+
+@keyframes exercise-highlight {
+  0% { box-shadow: 0 0 0 2px var(--accent); background: var(--accent-soft); }
+  100% { box-shadow: 0 0 0 0 transparent; background: var(--bg-panel); }
+}
 
 .ex-progress {
   display: flex;
@@ -808,4 +903,8 @@ h1, h2, h3, h4 { font-weight: 650; }
   .card { padding: 0.85rem 0.9rem; }
   .stat-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
   .timer-display { font-size: 2.1rem; }
+  .schedule-strip { gap: 0.25rem; }
+  .schedule-day { padding: 0.4rem 0.1rem; }
+  .schedule-day-label { font-size: 0.6rem; }
+  .schedule-day-icon { font-size: 0.95rem; }
 }

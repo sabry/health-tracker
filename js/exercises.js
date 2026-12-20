@@ -2,6 +2,7 @@ import { getExerciseLog, addExerciseEntry, deleteExerciseEntry, getWeightLog } f
 import { todayISO, formatDateShort, formatDateTime, escapeHtml, round } from "./util.js";
 import { showToast, requestWakeLock, releaseWakeLock, formatClock } from "./ui.js";
 import { renderLineChart } from "./charts.js";
+import { WEEKLY_SCHEDULE, todaysSchedule } from "./schedule.js";
 
 // Reference ranges below are general fitness guidelines gathered from
 // commonly published norm tables (e.g. 30-second chair-stand / sit-to-stand
@@ -11,16 +12,24 @@ import { renderLineChart } from "./charts.js";
 // for adults around 60-69. They're a rough compass, not a clinical
 // assessment — form and consistency matter more than hitting a band, and
 // anyone with joint pain, dizziness, or heart/lung conditions should check
-// with a doctor before pushing hard on these. A few exercises (glute
-// bridge, bird dog, side leg raises, and the individual stretches) are
-// left without a norm table on purpose — there's no well-established
-// published standard for them to compare against, so the per-exercise
-// trend chart below is the honest way to track progress on those.
+// with a doctor before pushing hard on these. Quite a few exercises (glute
+// bridge, bird dog, side leg raises, superman, the towel row, triceps dips,
+// shoulder press, trunk rotation, step-ups, and all the stretches/mobility
+// moves) are left without a norm table on purpose — there's no
+// well-established published standard for them to compare against, so the
+// per-exercise trend chart below is the honest way to track progress on
+// those.
+//
+// Each exercise also carries `muscleGroups` — the primary muscles/areas it
+// targets — which js/schedule.js uses to spread the week's workouts across
+// different muscle groups (push one day, legs another, and so on) instead
+// of hitting the same ones back to back.
 export const EXERCISES = [
   {
     id: "pushups",
     name: "Push-ups",
     category: "Strength",
+    muscleGroups: ["chest", "shoulders", "triceps"],
     unit: "reps",
     description: "Standard or knee/incline push-ups, to near failure with good form (chest to ~90°, no sagging hips).",
     howTo: "Hands shoulder-width, body in a straight line. Lower until elbows hit ~90°, push back up. Use an incline (counter, wall) or knees if needed — still counts.",
@@ -37,6 +46,7 @@ export const EXERCISES = [
     id: "situps",
     name: "Sit-ups / crunches",
     category: "Strength",
+    muscleGroups: ["core"],
     unit: "reps in 1 minute",
     description: "As many controlled sit-ups (or crunches, easier on the low back) as you can in 60 seconds.",
     howTo: "Knees bent, feet anchored or flat. Curl up through the torso, don't yank the neck. Time yourself for exactly 60 seconds.",
@@ -55,6 +65,7 @@ export const EXERCISES = [
     id: "chair-stand",
     name: "Squats / chair stand",
     category: "Strength",
+    muscleGroups: ["legs", "glutes"],
     unit: "reps in 30 seconds",
     description: "Bodyweight squats, or the classic sit-to-stand test: from a chair, stand fully then sit, as many times as possible in 30 seconds.",
     howTo: "Arms crossed over chest (or use them for balance if needed). Full stand, full sit, each rep. This is a validated test of lower-body strength and fall risk used with older adults.",
@@ -73,6 +84,7 @@ export const EXERCISES = [
     id: "one-foot-balance",
     name: "Standing on one foot",
     category: "Balance",
+    muscleGroups: ["balance"],
     unit: "seconds",
     sides: true,
     description: "Eyes open, stand on one leg without touching down or using support. A strong single-leg balance is linked to lower fall risk with age.",
@@ -91,6 +103,7 @@ export const EXERCISES = [
     id: "plank",
     name: "Plank",
     category: "Strength",
+    muscleGroups: ["core"],
     unit: "seconds",
     description: "Forearm plank, straight line from shoulders to ankles, core braced, breathing steady.",
     howTo: "Elbows under shoulders, glutes and abs engaged, don't let hips sag or pike up. Hold until form breaks.",
@@ -108,6 +121,7 @@ export const EXERCISES = [
     id: "wall-sit",
     name: "Wall sit",
     category: "Strength",
+    muscleGroups: ["legs"],
     unit: "seconds",
     description: "Back flat against a wall, knees at ~90°, thighs parallel to the floor.",
     howTo: "Slide down the wall until thighs are roughly parallel to the ground. Hold, keep weight through your heels.",
@@ -125,6 +139,7 @@ export const EXERCISES = [
     id: "calf-raises",
     name: "Standing calf raises",
     category: "Strength",
+    muscleGroups: ["calves"],
     unit: "reps",
     description: "Rise onto the balls of both feet, pause, lower with control. Hold a counter for balance if needed.",
     howTo: "Slow and controlled beats fast — 2 seconds up, pause, 2 seconds down. Builds ankle stability, which helps balance too.",
@@ -141,6 +156,7 @@ export const EXERCISES = [
     id: "glute-bridge",
     name: "Glute bridge",
     category: "Strength",
+    muscleGroups: ["glutes", "hamstrings"],
     unit: "reps",
     description: "Strengthens the glutes and lower back — helps with standing up, stairs, and hip stability.",
     howTo: "Lie on your back, knees bent, feet flat on the floor hip-width apart, arms at your sides. Squeeze your glutes and lift your hips up until your body forms a straight line from shoulders to knees — don't overarch your lower back. Pause briefly at the top, then lower with control. That's one rep.",
@@ -153,6 +169,7 @@ export const EXERCISES = [
     id: "bird-dog",
     name: "Bird dog",
     category: "Strength",
+    muscleGroups: ["core", "back"],
     unit: "reps",
     description: "Builds core stability and coordination — a controlled, low-back-friendly alternative to sit-ups.",
     howTo: "Start on hands and knees, hands under shoulders, knees under hips. Slowly extend one arm straight forward and the opposite leg straight back, keeping your hips and back level — don't let your back sag or twist. Hold briefly, then return to start and switch sides. One rep = both sides.",
@@ -165,6 +182,7 @@ export const EXERCISES = [
     id: "side-leg-raises",
     name: "Side leg raises",
     category: "Strength",
+    muscleGroups: ["hips", "glutes"],
     unit: "reps",
     description: "Strengthens the hip and outer thigh — supports balance and can help protect against falls.",
     howTo: "Stand tall holding onto a wall or sturdy chair for balance. Keeping your leg straight and toes pointing forward, lift one leg out to the side, then lower with control — don't lean or swing your body to gain height. Do a set on one side, then switch legs.",
@@ -177,6 +195,7 @@ export const EXERCISES = [
     id: "step-test-2min",
     name: "2-minute step test",
     category: "Cardio",
+    muscleGroups: ["cardio"],
     unit: "right-knee raises in 2 min",
     description: "A standard fitness test used with older adults to gauge aerobic endurance — march in place and count right-knee lifts.",
     howTo: "Find a wall or doorframe and mark a target height roughly midway between your kneecap and hip bone. March in place for 2 minutes, lifting your right knee to that target height each time, and count how many times it gets there. Pace yourself — this should feel like brisk, sustainable effort, not a sprint. Stop early if you feel unsteady or overly winded.",
@@ -195,6 +214,7 @@ export const EXERCISES = [
     id: "tandem-stance",
     name: "Tandem stance (heel-to-toe balance)",
     category: "Balance",
+    muscleGroups: ["balance"],
     unit: "seconds",
     description: "A standard balance-screening test used in fall-risk assessments — standing heel-to-toe in a straight line.",
     howTo: "Stand near a wall or counter just in case. Place one foot directly in front of the other, heel touching toe, in a straight line, arms however feels natural. Hold as still as you can without stepping out of position or grabbing support. Time yourself, then switch which foot is in front next time.",
@@ -211,6 +231,7 @@ export const EXERCISES = [
     id: "hamstring-stretch",
     name: "Hamstring stretch",
     category: "Flexibility",
+    muscleGroups: ["mobility", "hamstrings"],
     unit: "seconds",
     sides: true,
     description: "Stretches the back of the thigh — helps with bending, walking stride, and lower-back tension.",
@@ -224,6 +245,7 @@ export const EXERCISES = [
     id: "calf-stretch",
     name: "Calf stretch",
     category: "Flexibility",
+    muscleGroups: ["mobility", "calves"],
     unit: "seconds",
     sides: true,
     description: "Stretches the back of the lower leg — helps with ankle mobility and can ease tightness that affects your walking stride.",
@@ -237,6 +259,7 @@ export const EXERCISES = [
     id: "hip-flexor-stretch",
     name: "Hip flexor stretch",
     category: "Flexibility",
+    muscleGroups: ["mobility", "hips"],
     unit: "seconds",
     sides: true,
     description: "Stretches the front of the hip — tight hip flexors from sitting can affect posture and stride length.",
@@ -250,6 +273,7 @@ export const EXERCISES = [
     id: "shoulder-stretch",
     name: "Shoulder stretch",
     category: "Flexibility",
+    muscleGroups: ["mobility", "shoulders"],
     unit: "seconds",
     sides: true,
     description: "Stretches the back of the shoulder and upper arm — helps with overhead reach and shoulder mobility.",
@@ -263,12 +287,118 @@ export const EXERCISES = [
     id: "lower-back-stretch",
     name: "Lower back stretch",
     category: "Flexibility",
+    muscleGroups: ["mobility", "back"],
     unit: "seconds",
     description: "Gently stretches the lower back and glutes — can ease stiffness after sitting.",
     howTo: "Lie on your back on a mat or carpeted floor. Bring one or both knees up toward your chest and hold them there with your hands, keeping your lower back relaxed against the floor. If bringing both knees up is uncomfortable, do one leg at a time. Hold, breathing steadily, then release slowly. Aim for about 20-30 seconds.",
     hasTimer: true,
     timerLabel: "Lower back stretch hold",
     met: 2.3,
+    normTable: [],
+  },
+  {
+    id: "towel-row",
+    name: "Seated towel row",
+    category: "Strength",
+    muscleGroups: ["back", "biceps"],
+    unit: "reps",
+    description: "A bodyweight row for the upper back and biceps — the pulling counterpart to push-ups, which this routine otherwise lacks.",
+    howTo: "Sit on the floor with your legs straight out and feet braced against something immovable (a heavy table leg or wall). Loop a towel around the soles of your feet, holding one end in each hand with arms extended and back straight, sitting tall. Pull your elbows back past your ribs, squeezing your shoulder blades together, then slowly extend your arms back out with control. That's one rep.",
+    hasTimer: false,
+    met: 4.0,
+    secPerRep: 4,
+    normTable: [],
+  },
+  {
+    id: "triceps-dips",
+    name: "Chair triceps dips",
+    category: "Strength",
+    muscleGroups: ["triceps", "shoulders"],
+    unit: "reps",
+    description: "Works the back of the upper arm — complements push-ups, which emphasize the chest and front of the shoulder more.",
+    howTo: "Sit on the edge of a sturdy chair, hands gripping the edge next to your hips, fingers pointing forward. Walk your feet out a step or two, knees bent (easier) or legs extended (harder). Slide your hips just off the seat and lower your body by bending your elbows to about 90°, keeping them pointing back rather than flaring out, then push back up. Make sure the chair can't slide before you start.",
+    hasTimer: false,
+    met: 4.0,
+    secPerRep: 3,
+    normTable: [],
+  },
+  {
+    id: "shoulder-press",
+    name: "Standing shoulder press (light weights)",
+    category: "Strength",
+    muscleGroups: ["shoulders", "triceps"],
+    unit: "reps",
+    description: "Overhead pressing strength — useful for reaching into cabinets, lifting things onto shelves, and shoulder health generally.",
+    howTo: "Hold a light weight in each hand — water bottles or canned goods work fine — at shoulder height, palms facing forward. Press both arms straight overhead without arching your lower back, then lower with control back to shoulder height. Start light; this is about control, not load.",
+    hasTimer: false,
+    met: 3.5,
+    secPerRep: 3,
+    normTable: [],
+  },
+  {
+    id: "trunk-rotation",
+    name: "Standing trunk rotation",
+    category: "Strength",
+    muscleGroups: ["core"],
+    unit: "reps",
+    description: "Builds rotational core strength — the twisting motion used in reaching for a seatbelt, swinging a golf club, or looking over your shoulder to back out of a parking spot.",
+    howTo: "Stand with feet shoulder-width apart, knees softly bent, arms bent in front of your chest. Rotate your torso to one side as far as comfortable, keeping your hips mostly facing forward, then rotate to the other side. One rotation to each side = one rep. Move slowly and with control, not a fast twist.",
+    hasTimer: false,
+    met: 3.0,
+    secPerRep: 3,
+    normTable: [],
+  },
+  {
+    id: "superman",
+    name: "Superman",
+    category: "Strength",
+    muscleGroups: ["back", "glutes"],
+    unit: "reps",
+    description: "Strengthens the lower back and glutes through extension — a counterbalance to all the forward-bending (sit-ups, rows) elsewhere in the routine.",
+    howTo: "Lie face down on a mat, arms extended out in front of you. Simultaneously lift your arms, chest, and legs a few inches off the floor, squeezing your glutes and lower back. Hold briefly at the top, then lower with control. Keep the lift small and controlled — this isn't about height.",
+    hasTimer: false,
+    met: 3.5,
+    secPerRep: 4,
+    normTable: [],
+  },
+  {
+    id: "step-ups",
+    name: "Step-ups",
+    category: "Cardio",
+    muscleGroups: ["legs", "glutes", "cardio"],
+    unit: "reps (both legs)",
+    description: "A functional, elevated-heart-rate leg exercise that doubles as cardio — closer to real stair-climbing than the step test, which is really a fitness assessment.",
+    howTo: "Use the bottom stair of a staircase or another sturdy, stable step. Step up leading with one foot, then bring the other foot up to join it, then step back down one foot at a time. Alternate which foot leads. Hold a railing for balance if needed. One full up-up-down-down = one rep.",
+    hasTimer: false,
+    met: 5.5,
+    secPerRep: 3,
+    normTable: [],
+  },
+  {
+    id: "cat-cow",
+    name: "Cat-cow stretch",
+    category: "Flexibility",
+    muscleGroups: ["mobility", "back"],
+    unit: "reps",
+    description: "Gentle spinal mobility — eases stiffness and is a good low-impact way to start or end a session.",
+    howTo: "Get on hands and knees, hands under shoulders, knees under hips. Inhale as you drop your belly and lift your chest and tailbone (cow). Exhale as you round your spine toward the ceiling, tucking your chin and tailbone (cat). Move slowly between the two, syncing with your breath. One full cat-and-cow cycle = one rep.",
+    hasTimer: false,
+    met: 2.3,
+    secPerRep: 4,
+    normTable: [],
+  },
+  {
+    id: "neck-stretch",
+    name: "Neck stretch",
+    category: "Flexibility",
+    muscleGroups: ["mobility", "neck"],
+    unit: "seconds",
+    sides: true,
+    description: "Eases tension in the neck and upper shoulders, which can build up from phone/computer posture.",
+    howTo: "Sit or stand tall. Gently tilt your head to one side, bringing your ear toward your shoulder (keep that shoulder down, don't lift it) until you feel a gentle stretch along the opposite side of your neck. You can rest your hand lightly on the side of your head for a deeper stretch — never pull hard. Hold, breathing steadily, then switch sides.",
+    hasTimer: true,
+    timerLabel: "Neck stretch hold",
+    met: 2.0,
     normTable: [],
   },
 ];
@@ -299,6 +429,10 @@ export function estimateExerciseCalories(entry, weightKg) {
   return ((ex.met * 3.5 * weightKg) / 200) * minutes;
 }
 
+function capitalize(s) {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 function getBand(exercise, value) {
   if (value == null || !exercise.normTable.length) return null;
   return exercise.normTable.find((b) => value >= b.min && (b.max == null || value <= b.max)) || null;
@@ -309,6 +443,12 @@ export function renderExercisesView(container) {
     <div class="view-header">
       <h2>Home exercises</h2>
       <p class="subtitle">A simple bodyweight routine. Reference ranges are general fitness guidelines for adults around 60–69, not a clinical assessment — build up gradually and stop if anything hurts.</p>
+    </div>
+
+    <div class="card" id="schedule-card">
+      <h3>This week's plan</h3>
+      <div class="schedule-strip" id="schedule-strip"></div>
+      <div class="schedule-today" id="schedule-today"></div>
     </div>
 
     <div class="exercise-grid" id="exercise-grid"></div>
@@ -323,6 +463,62 @@ export function renderExercisesView(container) {
 
   const grid = container.querySelector("#exercise-grid");
   grid.innerHTML = EXERCISES.map((ex) => exerciseCardHTML(ex)).join("");
+
+  // ---- Weekly schedule card: a 7-day strip (today highlighted, rest/
+  // longer days marked) plus today's specific focus and exercise list.
+  // Tapping an exercise chip scrolls to and briefly highlights its card in
+  // the grid below, rather than duplicating all its details up here. ----
+  function renderScheduleCard() {
+    const stripEl = container.querySelector("#schedule-strip");
+    const todayEl = container.querySelector("#schedule-today");
+    if (!stripEl || !todayEl) return;
+
+    const todayIdx = new Date().getDay();
+    stripEl.innerHTML = WEEKLY_SCHEDULE.map((d, i) => `
+      <div class="schedule-day ${i === todayIdx ? "is-today" : ""} ${d.rest ? "is-rest" : ""} ${d.longer ? "is-longer" : ""}" title="${escapeHtml(d.focus)}">
+        <div class="schedule-day-label">${d.short}</div>
+        <div class="schedule-day-icon">${d.icon}</div>
+      </div>
+    `).join("");
+
+    const today = todaysSchedule();
+    const log = getExerciseLog();
+    const loggedToday = (id) => log.some((e) => e.exerciseId === id && e.dateISO === todayISO());
+
+    if (today.rest) {
+      todayEl.innerHTML = `
+        <p class="schedule-focus">${today.icon} <strong>Today (${today.day}): ${today.focus}</strong></p>
+        <p class="schedule-note">${escapeHtml(today.note)}</p>
+      `;
+      return;
+    }
+
+    todayEl.innerHTML = `
+      <p class="schedule-focus">
+        ${today.icon} <strong>Today (${today.day}): ${today.focus}</strong>
+        ${today.longer ? `<span class="badge badge-accent">Longer session</span>` : ""}
+        ${today.lighter ? `<span class="badge badge-neutral">Lighter day</span>` : ""}
+      </p>
+      <div class="schedule-chips">
+        ${today.exerciseIds.map((id) => {
+          const ex = EXERCISES.find((x) => x.id === id);
+          if (!ex) return "";
+          const done = loggedToday(id);
+          return `<button type="button" class="schedule-chip ${done ? "done" : ""}" data-goto="${id}">${done ? "✓ " : ""}${escapeHtml(ex.name)}</button>`;
+        }).join("")}
+      </div>
+    `;
+
+    todayEl.querySelectorAll(".schedule-chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const targetCard = grid.querySelector(`[data-exercise="${btn.dataset.goto}"]`);
+        if (!targetCard) return;
+        targetCard.scrollIntoView({ behavior: "smooth", block: "center" });
+        targetCard.classList.add("highlight");
+        setTimeout(() => targetCard.classList.remove("highlight"), 1800);
+      });
+    });
+  }
 
   let activeTimer = null; // { exerciseId, startTime, intervalId }
 
@@ -353,6 +549,7 @@ export function renderExercisesView(container) {
       showToast(`${ex.name}${ex.sides ? ` (${entry.side})` : ""} logged`);
       refreshCard(ex);
       refreshLogList();
+      renderScheduleCard();
     });
 
     if (ex.hasTimer) {
@@ -497,10 +694,12 @@ export function renderExercisesView(container) {
         deleteExerciseEntry(btn.dataset.id);
         refreshLogList();
         EXERCISES.forEach(refreshCard);
+        renderScheduleCard();
       });
     });
   }
 
+  renderScheduleCard();
   refreshLogList();
 }
 
@@ -508,6 +707,7 @@ function exerciseCardHTML(ex) {
   return `
   <div class="exercise-card" data-exercise="${ex.id}">
     <h4>${ex.name} <span class="exercise-cat">${ex.category}</span></h4>
+    <p class="ex-muscles">Targets: ${ex.muscleGroups.map(capitalize).join(", ")}</p>
     <p>${ex.description}</p>
     <p class="ex-latest" style="font-size:0.82rem; color:var(--text-dim);"></p>
     <div class="ex-progress">
