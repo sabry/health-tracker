@@ -3,6 +3,7 @@ import { todayISO, formatDateShort, formatDateTime, escapeHtml, round } from "./
 import { showToast, requestWakeLock, releaseWakeLock, formatClock } from "./ui.js";
 import { renderLineChart } from "./charts.js";
 import { WEEKLY_SCHEDULE, todaysSchedule } from "./schedule.js";
+import { EXERCISE_ICONS } from "./exerciseIcons.js";
 
 // Reference ranges below are general fitness guidelines gathered from
 // commonly published norm tables (e.g. 30-second chair-stand / sit-to-stand
@@ -449,6 +450,10 @@ export function renderExercisesView(container) {
       <h3>This week's plan</h3>
       <div class="schedule-strip" id="schedule-strip"></div>
       <div class="schedule-today" id="schedule-today"></div>
+      <div class="schedule-filter" id="schedule-filter">
+        <button type="button" class="schedule-filter-btn" data-mode="today">Today's plan</button>
+        <button type="button" class="schedule-filter-btn" data-mode="all">All exercises</button>
+      </div>
     </div>
 
     <div class="exercise-grid" id="exercise-grid"></div>
@@ -462,7 +467,44 @@ export function renderExercisesView(container) {
   `;
 
   const grid = container.querySelector("#exercise-grid");
-  grid.innerHTML = EXERCISES.map((ex) => exerciseCardHTML(ex)).join("");
+
+  // Which cards the grid shows: just today's scheduled exercises (the
+  // default, so you aren't scrolling past 25 cards to log the 4-9 that
+  // matter today), or the full library. Toggle buttons in the schedule
+  // card switch between them; a rest day has nothing scheduled, so it
+  // starts on "all" instead.
+  let filterMode = todaysSchedule().rest ? "all" : "today";
+
+  function visibleExercises() {
+    if (filterMode === "all") return EXERCISES;
+    return todaysSchedule()
+      .exerciseIds.map((id) => EXERCISES.find((x) => x.id === id))
+      .filter(Boolean);
+  }
+
+  function renderGrid() {
+    const list = visibleExercises();
+    grid.innerHTML = list.length
+      ? list.map((ex) => exerciseCardHTML(ex)).join("")
+      : `<p class="log-empty">Nothing scheduled for today — showing the full library instead works from the toggle above.</p>`;
+    list.forEach(wireCard);
+  }
+
+  function updateFilterButtons() {
+    container.querySelectorAll(".schedule-filter-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.mode === filterMode);
+    });
+  }
+
+  container.querySelectorAll(".schedule-filter-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (btn.dataset.mode === filterMode) return;
+      filterMode = btn.dataset.mode;
+      updateFilterButtons();
+      renderGrid();
+    });
+  });
+  updateFilterButtons();
 
   // ---- Weekly schedule card: a 7-day strip (today highlighted, rest/
   // longer days marked) plus today's specific focus and exercise list.
@@ -532,8 +574,12 @@ export function renderExercisesView(container) {
     });
   }
 
-  EXERCISES.forEach((ex) => {
+  // Wires up one currently-rendered card's log form and (if it has one)
+  // timer. Called for every card renderGrid() puts in the DOM, so it works
+  // the same whether the grid is showing just today's plan or everything.
+  function wireCard(ex) {
     const card = grid.querySelector(`[data-exercise="${ex.id}"]`);
+    if (!card) return;
 
     card.querySelector(".ex-log-form").addEventListener("submit", (e) => {
       e.preventDefault();
@@ -584,10 +630,13 @@ export function renderExercisesView(container) {
     }
 
     refreshCard(ex);
-  });
+  }
+
+  renderGrid();
 
   function refreshCard(ex) {
     const card = grid.querySelector(`[data-exercise="${ex.id}"]`);
+    if (!card) return; // not in the DOM right now (filtered out of view)
     const log = getExerciseLog().filter((e) => e.exerciseId === ex.id);
     const latestEl = card.querySelector(".ex-latest");
     const unitSuffix = ex.unit.includes("second") ? "s" : "";
@@ -693,7 +742,7 @@ export function renderExercisesView(container) {
       btn.addEventListener("click", () => {
         deleteExerciseEntry(btn.dataset.id);
         refreshLogList();
-        EXERCISES.forEach(refreshCard);
+        visibleExercises().forEach(refreshCard);
         renderScheduleCard();
       });
     });
@@ -706,8 +755,13 @@ export function renderExercisesView(container) {
 function exerciseCardHTML(ex) {
   return `
   <div class="exercise-card" data-exercise="${ex.id}">
-    <h4>${ex.name} <span class="exercise-cat">${ex.category}</span></h4>
-    <p class="ex-muscles">Targets: ${ex.muscleGroups.map(capitalize).join(", ")}</p>
+    <div class="exercise-card-head">
+      <div class="ex-icon">${EXERCISE_ICONS[ex.id] || ""}</div>
+      <div class="exercise-card-title">
+        <h4>${ex.name} <span class="exercise-cat">${ex.category}</span></h4>
+        <p class="ex-muscles">Targets: ${ex.muscleGroups.map(capitalize).join(", ")}</p>
+      </div>
+    </div>
     <p>${ex.description}</p>
     <p class="ex-latest" style="font-size:0.82rem; color:var(--text-dim);"></p>
     <div class="ex-progress">

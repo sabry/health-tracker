@@ -46,8 +46,12 @@ and offline.
   card with its own specific how-to, not lumped into one generic
   "stretching" entry). Each exercise also lists the muscle group(s) it
   targets (chest, back, shoulders, biceps, triceps, core, glutes,
-  hamstrings, quads/legs, calves, hips, balance, cardio, or mobility), has a
-  short how-to, and most have general reference bands (not clinical norms)
+  hamstrings, quads/legs, calves, hips, balance, cardio, or mobility), a
+  small inline pictogram next to its name (a simple stick-figure SVG
+  showing the body position — no photos, so it stays crisp and fully
+  offline) for exercises where the name/description alone can be hard to
+  picture, has a short how-to, and most have general reference bands (not
+  clinical norms)
   for adults around 60–69, sourced from published fitness-test standards
   where they genuinely exist (the Rikli & Jones Senior Fitness Test norms
   for the step test, and SPPB/CDC STEADI balance-screening cutoffs for
@@ -71,9 +75,14 @@ and offline.
   all seven days with today highlighted, and a "Today" section lists that
   day's specific exercises as tappable chips — tapping one scrolls to and
   briefly highlights that exercise's card below, and a chip gets a
-  checkmark once you've logged a set for it that day. The rotation lives in
-  `js/schedule.js` as a simple, editable array of exercise ids per day, so
-  it's easy to rearrange if a different split fits better.
+  checkmark once you've logged a set for it that day. Below the schedule, a
+  "Today's plan" / "All exercises" toggle filters the card grid itself: by
+  default it shows only the 4–9 exercises scheduled for today, in order, so
+  working through a day's workout is just scrolling down through a short,
+  relevant list instead of hunting through all 25 cards — switch to "All
+  exercises" any time to browse or log something off-schedule. The rotation
+  lives in `js/schedule.js` as a simple, editable array of exercise ids per
+  day, so it's easy to rearrange if a different split fits better.
 - **Heart Rate** — a manual resting-HR log with reference ranges and
   age-based training zones (Tanaka formula), *and* a camera-based pulse
   reader: cover your phone's rear camera/flash with a fingertip and the app
@@ -257,6 +266,7 @@ health-tracker/
 │   ├── vitals.js           # blood pressure / waist / sleep tab
 │   ├── activity.js         # accelerometer step counter + manual activity log
 │   ├── exercises.js        # exercise library, reference bands, stopwatch, log
+│   ├── exerciseIcons.js    # small inline SVG pictogram per exercise
 │   ├── schedule.js         # weekly exercise schedule (muscle-group rotation by day)
 │   ├── heartrate.js        # manual HR log + camera PPG pulse reader
 │   ├── screenings.js       # preventive-care checklist

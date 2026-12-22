@@ -5,7 +5,7 @@
 //
 // Bump CACHE_VERSION whenever any cached file changes (html/css/js/icons)
 // so returning visitors get the update instead of a stale cache.
-const CACHE_VERSION = "v16";
+const CACHE_VERSION = "v17";
 const CACHE_NAME = `health-tracker-${CACHE_VERSION}`;
 
 const APP_SHELL = [
@@ -24,6 +24,7 @@ const APP_SHELL = [
   "./js/activity.js",
   "./js/exercises.js",
   "./js/schedule.js",
+  "./js/exerciseIcons.js",
   "./js/heartrate.js",
   "./js/screenings.js",
   "./js/meals.js",
