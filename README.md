@@ -38,7 +38,7 @@ and offline.
   isn't fixable from a web app).
 - **Exercises** — 25 bodyweight exercises across four categories: Strength
   (push-ups, sit-ups, chair-stand/squats, plank, wall sit, calf raises,
-  glute bridge, bird dog, side leg raises, seated towel row, chair triceps
+  glute bridge, bird dog, side leg raises, seated band row, chair triceps
   dips, standing shoulder press, standing trunk rotation, superman),
   Balance (standing one-foot balance, tandem/heel-to-toe stance), Cardio (a
   2-minute step test, step-ups), and Flexibility (hamstring, calf, hip
@@ -46,12 +46,11 @@ and offline.
   card with its own specific how-to, not lumped into one generic
   "stretching" entry). Each exercise also lists the muscle group(s) it
   targets (chest, back, shoulders, biceps, triceps, core, glutes,
-  hamstrings, quads/legs, calves, hips, balance, cardio, or mobility), a
-  small inline pictogram next to its name (a simple stick-figure SVG
-  showing the body position — no photos, so it stays crisp and fully
-  offline) for exercises where the name/description alone can be hard to
-  picture, has a short how-to, and most have general reference bands (not
-  clinical norms)
+  hamstrings, quads/legs, calves, hips, balance, cardio, or mobility),
+  shows a reference photo of the position with a one-line cue (several show
+  start and finish side by side; all 25 photos are cached for offline use,
+  about 0.7 MB in total — see "Photo credits" below), has a short how-to,
+  and most have general reference bands (not clinical norms)
   for adults around 60–69, sourced from published fitness-test standards
   where they genuinely exist (the Rikli & Jones Senior Fitness Test norms
   for the step test, and SPPB/CDC STEADI balance-screening cutoffs for
@@ -241,7 +240,7 @@ permission prompt the first time you use them.
 
 No GitHub Actions or build step needed — it's static files. If you edit any
 cached file (`index.html`, `css/styles.css`, `js/*.js`,
-`manifest.webmanifest`, or the icons), bump `CACHE_VERSION` at the top of
+`manifest.webmanifest`, the icons, or the exercise photos), bump `CACHE_VERSION` at the top of
 `sw.js` so returning visitors get the update instead of a stale cache.
 
 ## Project structure
@@ -254,6 +253,7 @@ health-tracker/
 ├── css/
 │   └── styles.css
 ├── icons/                 # app icons for the installed PWA + favicon
+├── images/exercises/      # one reference photo per exercise, named by exercise id
 ├── js/
 │   ├── app.js             # tab router, footer/build info, service worker registration
 │   ├── storage.js         # localStorage CRUD for every log + backup export/import
@@ -266,7 +266,7 @@ health-tracker/
 │   ├── vitals.js           # blood pressure / waist / sleep tab
 │   ├── activity.js         # accelerometer step counter + manual activity log
 │   ├── exercises.js        # exercise library, reference bands, stopwatch, log
-│   ├── exerciseIcons.js    # small inline SVG pictogram per exercise
+│   ├── exercisePhotos.js   # photo size, caption, and alt text per exercise
 │   ├── schedule.js         # weekly exercise schedule (muscle-group rotation by day)
 │   ├── heartrate.js        # manual HR log + camera PPG pulse reader
 │   ├── screenings.js       # preventive-care checklist
@@ -275,10 +275,48 @@ health-tracker/
 └── README.md
 ```
 
+## Photo credits
+
+Photos are cropped and resized from the originals; pairs are placed side by
+side.
+
+- **National Institute on Aging, NIH** — the *Go4Life* exercise website
+  (U.S. government; its policy page says the public may reproduce Go4Life
+  material with acknowledgment, except items under another copyright policy,
+  and none is noted for these photos): chair stand,
+  one-foot balance, calf raises, side leg raises, tandem stance (from
+  "Heel-to-Toe Walk"), hamstring stretch, calf stretch, seated row, shoulder
+  press.
+- **Pexels** ([free license](https://www.pexels.com/license/), no
+  attribution required):
+
+| Exercise | Photographer | Photo |
+| --- | --- | --- |
+| Push-ups | Mikhail Nilov; SHVETS production | [7500136](https://www.pexels.com/photo/7500136/), [8899531](https://www.pexels.com/photo/8899531/) |
+| Sit-ups | Jonathan Borba | [14036850](https://www.pexels.com/photo/14036850/) |
+| Plank | Miriam Alonso | [7592354](https://www.pexels.com/photo/7592354/) |
+| Wall sit | Mikhail Nilov | [6740054](https://www.pexels.com/photo/6740054/) |
+| Glute bridge | Vlada Karpovich | [4534632](https://www.pexels.com/photo/4534632/) |
+| Bird dog | Marta Wave | [6454196](https://www.pexels.com/photo/6454196/) |
+| 2-minute step test | Vitaly Gariev | [23224743](https://www.pexels.com/photo/23224743/) |
+| Hip flexor stretch | Mikhail Nilov | [7500132](https://www.pexels.com/photo/7500132/) |
+| Shoulder stretch | SHVETS production | [8899522](https://www.pexels.com/photo/8899522/) |
+| Lower back stretch | Vlada Karpovich | [4534640](https://www.pexels.com/photo/4534640/) |
+| Triceps dips | Ketut Subiyanto | [4803892](https://www.pexels.com/photo/4803892/), [4803876](https://www.pexels.com/photo/4803876/) |
+| Trunk rotation | RDNE Stock project | [7187940](https://www.pexels.com/photo/7187940/) |
+| Superman | Ajan Yogi | [9271213](https://www.pexels.com/photo/9271213/) |
+| Step-ups | Gustavo Fring | [6285217](https://www.pexels.com/photo/6285217/), [6285206](https://www.pexels.com/photo/6285206/) |
+| Cat-cow | Vi Nguyen | [17572170](https://www.pexels.com/photo/17572170/), [17572172](https://www.pexels.com/photo/17572172/) |
+| Neck stretch | MART PRODUCTION | [8032752](https://www.pexels.com/photo/8032752/) |
+
 ## Adjusting reference ranges / targets
 
 - Step and weekly-minutes goals: editable in the **Activity** tab.
 - Exercise reference bands: edit the `EXERCISES` array in `js/exercises.js`.
+- Exercise photos: drop a replacement in `images/exercises/<id>.webp`, update
+  its size and caption in `js/exercisePhotos.js`, and bump `CACHE_VERSION`
+  (photos are served from the cache first, so the bump is what refreshes
+  them).
 - Weekly exercise schedule (which exercises land on which day, which day is
   rest, which is the longer session): edit the `WEEKLY_SCHEDULE` array in
   `js/schedule.js`. Each day just lists exercise ids from `EXERCISES`, plus

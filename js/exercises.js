@@ -3,7 +3,7 @@ import { todayISO, formatDateShort, formatDateTime, escapeHtml, round } from "./
 import { showToast, requestWakeLock, releaseWakeLock, formatClock } from "./ui.js";
 import { renderLineChart } from "./charts.js";
 import { WEEKLY_SCHEDULE, todaysSchedule } from "./schedule.js";
-import { EXERCISE_ICONS } from "./exerciseIcons.js";
+import { EXERCISE_PHOTOS } from "./exercisePhotos.js";
 
 // Reference ranges below are general fitness guidelines gathered from
 // commonly published norm tables (e.g. 30-second chair-stand / sit-to-stand
@@ -14,7 +14,7 @@ import { EXERCISE_ICONS } from "./exerciseIcons.js";
 // assessment — form and consistency matter more than hitting a band, and
 // anyone with joint pain, dizziness, or heart/lung conditions should check
 // with a doctor before pushing hard on these. Quite a few exercises (glute
-// bridge, bird dog, side leg raises, superman, the towel row, triceps dips,
+// bridge, bird dog, side leg raises, superman, the seated row, triceps dips,
 // shoulder press, trunk rotation, step-ups, and all the stretches/mobility
 // moves) are left without a norm table on purpose — there's no
 // well-established published standard for them to compare against, so the
@@ -236,7 +236,7 @@ export const EXERCISES = [
     unit: "seconds",
     sides: true,
     description: "Stretches the back of the thigh — helps with bending, walking stride, and lower-back tension.",
-    howTo: "Sit on the edge of a sturdy chair or the floor with one leg extended straight, heel on the ground, toes pointing up. Keep your back straight and hinge forward from the hips (not the waist) until you feel a gentle pull behind the thigh — don't bounce. Hold, breathing steadily, then switch legs. Aim for about 20-30 seconds a side.",
+    howTo: "Sit sideways on a bench or sofa with one leg stretched out along it, toes pointing up, and the other foot on the floor (as pictured). Or sit on the edge of a sturdy chair or on the floor with one leg extended straight, heel on the ground, toes pointing up. Keep your back straight and hinge forward from the hips (not the waist) until you feel a gentle pull behind the thigh — don't bounce. Hold, breathing steadily, then switch legs. Aim for about 20-30 seconds a side. If you've had hip or back surgery, check with your doctor before doing this one.",
     hasTimer: true,
     timerLabel: "Hamstring stretch hold",
     met: 2.3,
@@ -299,12 +299,12 @@ export const EXERCISES = [
   },
   {
     id: "towel-row",
-    name: "Seated towel row",
+    name: "Seated row (band or towel)",
     category: "Strength",
     muscleGroups: ["back", "biceps"],
     unit: "reps",
-    description: "A bodyweight row for the upper back and biceps — the pulling counterpart to push-ups, which this routine otherwise lacks.",
-    howTo: "Sit on the floor with your legs straight out and feet braced against something immovable (a heavy table leg or wall). Loop a towel around the soles of your feet, holding one end in each hand with arms extended and back straight, sitting tall. Pull your elbows back past your ribs, squeezing your shoulder blades together, then slowly extend your arms back out with control. That's one rep.",
+    description: "A row for the upper back and biceps — the pulling counterpart to push-ups, which this routine otherwise lacks.",
+    howTo: "Sit tall in a sturdy armless chair, feet flat and shoulder-width apart. Put the middle of a resistance band under both feet and hold one end in each hand, palms facing in, arms extended down beside your legs. Pull both elbows back until your hands reach your hips, squeezing your shoulder blades together, then return slowly without letting the band snap back. That's one rep. No band? Loop a long towel under your feet the same way and pull as hard as is comfortable for 5–10 seconds. A towel doesn't stretch, so your arms won't move — the effort is the exercise, and each hold counts as one rep. Keep breathing throughout.",
     hasTimer: false,
     met: 4.0,
     secPerRep: 4,
@@ -356,7 +356,7 @@ export const EXERCISES = [
     muscleGroups: ["back", "glutes"],
     unit: "reps",
     description: "Strengthens the lower back and glutes through extension — a counterbalance to all the forward-bending (sit-ups, rows) elsewhere in the routine.",
-    howTo: "Lie face down on a mat, arms extended out in front of you. Simultaneously lift your arms, chest, and legs a few inches off the floor, squeezing your glutes and lower back. Hold briefly at the top, then lower with control. Keep the lift small and controlled — this isn't about height.",
+    howTo: "Lie face down on a mat, arms back along your sides (as pictured, easier) or extended out in front of you (harder). Simultaneously lift your arms, chest, and legs a few inches off the floor, squeezing your glutes and lower back. Hold briefly at the top, then lower with control. Keep the lift small and controlled — this isn't about height.",
     hasTimer: false,
     met: 3.5,
     secPerRep: 4,
@@ -434,6 +434,16 @@ function capitalize(s) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
+function exercisePhotoHTML(id) {
+  const photo = EXERCISE_PHOTOS[id];
+  if (!photo) return "";
+  return `
+    <figure class="ex-photo">
+      <img src="images/exercises/${id}.webp" width="${photo.w}" height="${photo.h}" alt="${escapeHtml(photo.alt)}" loading="lazy" decoding="async" />
+      <figcaption>${escapeHtml(photo.caption)}</figcaption>
+    </figure>`;
+}
+
 function getBand(exercise, value) {
   if (value == null || !exercise.normTable.length) return null;
   return exercise.normTable.find((b) => value >= b.min && (b.max == null || value <= b.max)) || null;
@@ -464,6 +474,7 @@ export function renderExercisesView(container) {
     </div>
 
     <p class="disclaimer">Check with your doctor before starting a new exercise routine, especially if you have heart, lung, or joint conditions. Stop and seek care for chest pain, unusual shortness of breath, dizziness, or joint pain that doesn't resolve.</p>
+    <p class="disclaimer">Exercise photos: National Institute on Aging, NIH (Go4Life), and photographers on Pexels.</p>
   `;
 
   const grid = container.querySelector("#exercise-grid");
@@ -555,7 +566,7 @@ export function renderExercisesView(container) {
       btn.addEventListener("click", () => {
         const targetCard = grid.querySelector(`[data-exercise="${btn.dataset.goto}"]`);
         if (!targetCard) return;
-        targetCard.scrollIntoView({ behavior: "smooth", block: "center" });
+        targetCard.scrollIntoView({ behavior: "smooth", block: "start" });
         targetCard.classList.add("highlight");
         setTimeout(() => targetCard.classList.remove("highlight"), 1800);
       });
@@ -755,13 +766,11 @@ export function renderExercisesView(container) {
 function exerciseCardHTML(ex) {
   return `
   <div class="exercise-card" data-exercise="${ex.id}">
-    <div class="exercise-card-head">
-      <div class="ex-icon">${EXERCISE_ICONS[ex.id] || ""}</div>
-      <div class="exercise-card-title">
-        <h4>${ex.name} <span class="exercise-cat">${ex.category}</span></h4>
-        <p class="ex-muscles">Targets: ${ex.muscleGroups.map(capitalize).join(", ")}</p>
-      </div>
+    <div class="exercise-card-title">
+      <h4>${ex.name} <span class="exercise-cat">${ex.category}</span></h4>
+      <p class="ex-muscles">Targets: ${ex.muscleGroups.map(capitalize).join(", ")}</p>
     </div>
+    ${exercisePhotoHTML(ex.id)}
     <p>${ex.description}</p>
     <p class="ex-latest" style="font-size:0.82rem; color:var(--text-dim);"></p>
     <div class="ex-progress">
@@ -803,7 +812,7 @@ function exerciseCardHTML(ex) {
       <div class="form-grid">
         ${ex.sides ? `
         <div class="field">
-          <label>Leg</label>
+          <label>Side</label>
           <select class="ex-side">
             <option value="left">Left</option>
             <option value="right">Right</option>

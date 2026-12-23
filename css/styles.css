@@ -580,34 +580,35 @@ h1, h2, h3, h4 { font-weight: 650; }
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-}
-
-.exercise-card-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.7rem;
+  scroll-margin-top: 0.6rem; /* small gap above when a plan chip jumps here */
 }
 
 .exercise-card-title {
-  flex: 1;
-  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
 }
 
-.ex-icon {
-  flex-shrink: 0;
-  width: 46px;
-  height: 46px;
-  color: var(--text-dim);
-  background: var(--bg-panel-2);
-  border: 1px solid var(--border);
+/* Reference photo. The height cap only matters for the two portrait photos
+   (wall sit, trunk rotation), so they don't fill the whole screen. */
+.ex-photo { margin: 0.1rem 0 0; }
+
+.ex-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 340px;
+  object-fit: contain;
   border-radius: 8px;
-  padding: 4px;
+  background: var(--bg-panel-2);
 }
 
-.ex-icon-svg { width: 100%; height: 100%; display: block; }
+.ex-photo figcaption {
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--text);
+}
 
 .exercise-card h4 {
   margin: 0;
